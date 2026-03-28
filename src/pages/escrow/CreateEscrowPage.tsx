@@ -17,7 +17,28 @@ const CreateEscrowPage: React.FC = () => {
   });
 
   const mutation = useMutation({
-    mutationFn: mockEscrow.create,
+    mutationFn: async (data: any) => {
+      // Create in mock for UI
+      const mockResult = await mockEscrow.create(data);
+      
+      // Also notify backend to trigger real-time event
+      try {
+        await fetch('http://localhost:5000/api/escrow', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({
+            amount: data.amount,
+            status: 'PENDING',
+            counterparty: data.sellerPhone,
+            description: data.title
+          }),
+        });
+      } catch (err) {
+        console.error('Failed to notify backend:', err);
+      }
+      
+      return mockResult;
+    },
     onSuccess: (data) => {
       navigate(`/escrow/${data.id}`);
     },

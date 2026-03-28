@@ -8,7 +8,7 @@ export const Navbar: React.FC = () => {
     { icon: Home, label: 'Home', path: '/dashboard' },
     { icon: PlusCircle, label: 'Create', path: '/escrow/new' },
     { icon: ShieldCheck, label: 'Verify', path: '/verify' },
-    { icon: MessageSquare, label: 'Chat', path: '/chat' },
+    { icon: MessageSquare, label: 'Analytics', path: '/analytics' },
     { icon: User, label: 'Profile', path: '/profile' },
   ];
 
