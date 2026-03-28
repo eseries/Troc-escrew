@@ -1,10 +1,9 @@
 import React, { useState } from 'react';
-import { useParams, useNavigate } from 'react-router-dom';
+import { useNavigate } from 'react-router-dom';
 import { ArrowLeft, Send, Image as ImageIcon, MoreVertical, Paperclip, Smile } from 'lucide-react';
-import { cn, Button, Input, Card } from '../../components/ui';
+import { cn, Button } from '../../components/ui';
 
 const ChatPage: React.FC = () => {
-  const { id } = useParams<{ id: string }>();
   const navigate = useNavigate();
   const [message, setMessage] = useState('');
 

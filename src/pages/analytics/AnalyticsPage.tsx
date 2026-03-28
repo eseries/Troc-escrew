@@ -102,7 +102,7 @@ const AnalyticsPage: React.FC = () => {
                 contentStyle={{ borderRadius: '16px', border: 'none', boxShadow: '0 10px 15px -3px rgba(0,0,0,0.1)' }}
                 itemStyle={{ color: '#0066FF', fontWeight: 'bold' }}
                 labelStyle={{ color: '#64748b', marginBottom: '4px', fontSize: '10px' }}
-                formatter={(value: number) => [`₦${value.toLocaleString()}`, 'Amount']}
+                formatter={(value: any) => [`₦${Number(value ?? 0).toLocaleString()}`, 'Amount']}
               />
               <Line 
                 type="monotone" 

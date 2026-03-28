@@ -2,7 +2,7 @@ import React from 'react';
 import { useQuery } from '@tanstack/react-query';
 import { Search, Filter, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
-import { Card, Badge } from '../../components/ui';
+import { Card } from '../../components/ui';
 import { TransactionItem } from '../../components/dashboard/TransactionItem';
 import { mockTransactions } from '../../services/mockApi';
 

@@ -1,6 +1,10 @@
 import React from 'react';
 import { cn } from './utils/cn';
 
-export const Card: React.FC<{ children: React.ReactNode; className?: string }> = ({ children, className }) => (
-  <div className={cn('card', className)}>{children}</div>
+interface CardProps extends React.HTMLAttributes<HTMLDivElement> {
+  children: React.ReactNode;
+}
+
+export const Card: React.FC<CardProps> = ({ children, className, ...props }) => (
+  <div className={cn('card', className)} {...props}>{children}</div>
 );

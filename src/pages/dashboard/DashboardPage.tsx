@@ -1,6 +1,6 @@
 import React from 'react';
 import { useQuery } from '@tanstack/react-query';
-import { Plus, Wallet, Bell, Search, TrendingUp, ShieldCheck, ChevronRight, Activity } from 'lucide-react';
+import { Plus, Wallet, Bell, ShieldCheck, ChevronRight, Activity } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card, Button } from '../../components/ui';
 import { TransactionItem } from '../../components/dashboard/TransactionItem';
