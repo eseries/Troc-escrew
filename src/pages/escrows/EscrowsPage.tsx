@@ -4,13 +4,13 @@ import { Search, Filter, ArrowLeft } from 'lucide-react';
 import { useNavigate } from 'react-router-dom';
 import { Card } from '../../components/ui';
 import { TransactionItem } from '../../components/dashboard/TransactionItem';
-import { mockTransactions } from '../../services/mockApi';
+import { transactionApi } from '../../services/api';
 
 const EscrowsPage: React.FC = () => {
   const navigate = useNavigate();
   const { data: transactions, isLoading } = useQuery({
     queryKey: ['transactions-full'],
-    queryFn: mockTransactions.getRecent,
+    queryFn: transactionApi.getRecent,
   });
 
   return (

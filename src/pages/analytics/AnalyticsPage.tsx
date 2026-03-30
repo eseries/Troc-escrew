@@ -2,7 +2,7 @@ import React, { useState, useEffect } from 'react';
 import { LineChart, Line, XAxis, YAxis, CartesianGrid, Tooltip, ResponsiveContainer } from 'recharts';
 import { TrendingUp, Activity, ArrowUpRight, Zap } from 'lucide-react';
 import { Card } from '../../components/ui';
-import { socket } from '../../lib/socket';
+import { socket } from '../../services/api';
 
 const initialData = [
   { time: '10:00', amount: 50000 },

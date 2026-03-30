@@ -1,37 +1,82 @@
-import React, { useState } from 'react';
-import { useNavigate } from 'react-router-dom';
-import { ArrowLeft, Send, Image as ImageIcon, MoreVertical, Paperclip, Smile } from 'lucide-react';
+import React, { useState, useEffect, useRef } from 'react';
+import { useNavigate, useParams } from 'react-router-dom';
+import { ArrowLeft, Send, MoreVertical, Paperclip, Smile } from 'lucide-react';
 import { cn, Button } from '../../components/ui';
+import { chatApi, socket } from '../../services/api';
+import { useAuthStore } from '../../store';
+import { useQuery, useMutation, useQueryClient } from '@tanstack/react-query';
 
 const ChatPage: React.FC = () => {
+  const { id: escrowId } = useParams<{ id: string }>();
   const navigate = useNavigate();
-  const [message, setMessage] = useState('');
+  const [messageText, setMessageText] = useState('');
+  const user = useAuthStore(state => state.user);
+  const queryClient = useQueryClient();
+  const scrollRef = useRef<HTMLDivElement>(null);
 
-  const mockMessages = [
-    { id: 1, text: "Hello, I've seen the item on IG. Is it still available?", sender: 'other', time: '10:00 AM' },
-    { id: 2, text: "Yes it is! I can ship it today if you're ready.", sender: 'me', time: '10:05 AM' },
-    { id: 3, text: "Great. Can we use troc.ng for escrow?", sender: 'other', time: '10:06 AM' },
-    { id: 4, text: "Definitely. I'll create the escrow link now.", sender: 'me', time: '10:10 AM' },
-  ];
+  const { data: messages, isLoading } = useQuery({
+    queryKey: ['chat', escrowId],
+    queryFn: () => chatApi.getMessages(escrowId!),
+    enabled: !!escrowId,
+  });
+
+  const sendMessageMutation = useMutation({
+    mutationFn: (content: string) => chatApi.sendMessage({ escrowId: escrowId!, content }),
+    onSuccess: () => {
+      setMessageText('');
+      queryClient.invalidateQueries({ queryKey: ['chat', escrowId] });
+    },
+  });
+
+  useEffect(() => {
+    if (escrowId) {
+      socket.emit('join-escrow', escrowId);
+      
+      const handleNewMessage = (newMessage: any) => {
+        queryClient.setQueryData(['chat', escrowId], (oldData: any) => {
+          if (!oldData) return [newMessage];
+          // Avoid duplicate messages if mutation already added it
+          if (oldData.find((m: any) => m.id === newMessage.id)) return oldData;
+          return [...oldData, newMessage];
+        });
+      };
+
+      socket.on('new-message', handleNewMessage);
+
+      return () => {
+        socket.off('new-message', handleNewMessage);
+      };
+    }
+  }, [escrowId, queryClient]);
+
+  useEffect(() => {
+    if (scrollRef.current) {
+      scrollRef.current.scrollTop = scrollRef.current.scrollHeight;
+    }
+  }, [messages]);
+
+  const handleSend = (e: React.FormEvent) => {
+    e.preventDefault();
+    if (!messageText.trim() || sendMessageMutation.isPending) return;
+    sendMessageMutation.mutate(messageText);
+  };
 
   return (
-    <div className="flex flex-col h-screen bg-white">
+    <div className="flex flex-col h-[100vh] bg-gray-50 max-w-md mx-auto relative overflow-hidden">
       {/* Header */}
-      <div className="flex items-center justify-between p-4 border-b bg-white sticky top-0 z-10">
-        <div className="flex items-center gap-3">
-          <button onClick={() => navigate(-1)} className="p-2 -ml-2 text-gray-600 active:scale-90 transition-transform">
-            <ArrowLeft size={24} />
-          </button>
-          <div className="flex items-center gap-3">
-            <div className="w-10 h-10 bg-gray-100 rounded-full flex items-center justify-center font-bold text-primary">
-              JD
-            </div>
-            <div>
-              <h3 className="font-bold text-sm text-gray-900">John Doe</h3>
-              <p className="text-[10px] text-success font-bold flex items-center gap-1">
-                <span className="w-1.5 h-1.5 bg-success rounded-full"></span> ONLINE
-              </p>
-            </div>
+      <div className="bg-white px-4 py-3 flex items-center gap-3 shadow-sm z-10">
+        <button onClick={() => navigate(-1)} className="p-2 hover:bg-gray-50 rounded-full">
+          <ArrowLeft size={20} className="text-gray-900" />
+        </button>
+        <div className="flex-1 flex items-center gap-3">
+          <div className="w-10 h-10 bg-primary/10 rounded-full flex items-center justify-center text-primary font-bold">
+            ES
+          </div>
+          <div>
+            <h2 className="text-sm font-bold text-gray-900">Escrow Chat</h2>
+            <p className="text-[10px] text-success font-bold flex items-center gap-1">
+              <span className="w-1.5 h-1.5 bg-success rounded-full"></span> Online
+            </p>
           </div>
         </div>
         <button className="p-2 text-gray-400">
@@ -39,70 +84,61 @@ const ChatPage: React.FC = () => {
         </button>
       </div>
 
-      {/* Messages */}
-      <div className="flex-1 overflow-y-auto p-4 space-y-6 bg-gray-50/50">
-        <div className="text-center">
-          <span className="text-[10px] font-bold text-gray-400 bg-white px-3 py-1 rounded-full shadow-sm border border-gray-100 uppercase tracking-widest">
-            Today
-          </span>
-        </div>
-
-        {mockMessages.map((msg) => (
-          <div key={msg.id} className={cn(
-            "flex flex-col max-w-[80%]",
-            msg.sender === 'me' ? "ml-auto items-end" : "items-start"
-          )}>
-            <div className={cn(
-              "px-4 py-3 rounded-2xl text-sm font-medium leading-relaxed shadow-sm",
-              msg.sender === 'me' 
-                ? "bg-primary text-white rounded-tr-none" 
-                : "bg-white text-gray-800 rounded-tl-none border border-gray-100"
-            )}>
-              {msg.text}
+      {/* Messages area */}
+      <div 
+        ref={scrollRef}
+        className="flex-1 overflow-y-auto p-4 space-y-4 pb-24"
+      >
+        {isLoading ? (
+          <div className="text-center text-gray-400 text-sm py-10">Loading messages...</div>
+        ) : (
+          messages?.map((msg: any) => (
+            <div 
+              key={msg.id}
+              className={cn(
+                "max-w-[80%] p-3 rounded-2xl text-sm font-medium",
+                msg.senderId === user?.id 
+                  ? "bg-primary text-white ml-auto rounded-tr-none" 
+                  : "bg-white text-gray-800 rounded-tl-none shadow-sm"
+              )}
+            >
+              {msg.content}
+              <div className={cn(
+                "text-[10px] mt-1 opacity-70",
+                msg.senderId === user?.id ? "text-right" : "text-left"
+              )}>
+                {new Date(msg.createdAt).toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' })}
+              </div>
             </div>
-            <span className="text-[10px] text-gray-400 mt-1.5 font-bold px-1">{msg.time}</span>
-          </div>
-        ))}
-
-        {/* System Message */}
-        <div className="bg-blue-50/50 border border-blue-100 p-4 rounded-3xl space-y-3 mx-4">
-          <p className="text-xs text-blue-600 font-medium text-center">
-            Buyer is requesting an escrow transaction for <span className="font-bold">₦45,000.00</span>
-          </p>
-          <div className="flex gap-2">
-            <Button className="flex-1 h-10 text-xs rounded-xl shadow-blue">Accept</Button>
-            <Button variant="ghost" className="flex-1 h-10 text-xs rounded-xl bg-white border border-blue-100">View Terms</Button>
-          </div>
-        </div>
+          ))
+        )}
       </div>
 
-      {/* Input */}
-      <div className="p-4 bg-white border-t space-y-4">
-        <div className="flex items-center gap-2 bg-gray-50 rounded-2xl px-4 py-2 border border-gray-100">
-          <button className="text-gray-400 p-1">
-            <Paperclip size={20} />
-          </button>
+      {/* Input area */}
+      <div className="absolute bottom-0 left-0 right-0 bg-white p-4 pb-8 border-t border-gray-100 flex items-center gap-3">
+        <button className="text-gray-400 p-2">
+          <Paperclip size={20} />
+        </button>
+        <form onSubmit={handleSend} className="flex-1 relative">
           <input 
-            type="text" 
+            type="text"
             placeholder="Type a message..."
-            value={message}
-            onChange={(e) => setMessage(e.target.value)}
-            className="flex-1 bg-transparent border-none outline-none text-sm py-2 font-medium"
+            value={messageText}
+            onChange={(e) => setMessageText(e.target.value)}
+            className="w-full bg-gray-50 border-none rounded-2xl px-4 py-3 text-sm focus:ring-2 focus:ring-primary/20 outline-none"
           />
-          <button className="text-gray-400 p-1">
-            <Smile size={20} />
+          <button className="absolute right-3 top-1/2 -translate-y-1/2 text-gray-400">
+            <Smile size={18} />
           </button>
-        </div>
-        <div className="flex justify-between items-center">
-          <div className="flex gap-4">
-            <button className="w-10 h-10 bg-gray-50 rounded-xl flex items-center justify-center text-gray-400 border border-gray-100">
-              <ImageIcon size={20} />
-            </button>
-          </div>
-          <button className="h-12 w-12 bg-primary rounded-xl flex items-center justify-center text-white shadow-blue active:scale-90 transition-transform">
-            <Send size={20} />
-          </button>
-        </div>
+        </form>
+        <Button 
+          onClick={handleSend}
+          className="w-11 h-11 rounded-full p-0 flex items-center justify-center shrink-0 shadow-lg shadow-primary/20"
+          disabled={!messageText.trim()}
+          isLoading={sendMessageMutation.isPending}
+        >
+          <Send size={18} className="ml-0.5" />
+        </Button>
       </div>
     </div>
   );

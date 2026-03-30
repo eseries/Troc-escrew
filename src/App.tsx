@@ -2,10 +2,12 @@ import React from 'react';
 import { BrowserRouter, Routes, Route, Navigate, useLocation } from 'react-router-dom';
 import { QueryClient, QueryClientProvider } from '@tanstack/react-query';
 import { Navbar } from './components/layout/Navbar';
+import { Toaster } from 'react-hot-toast';
 
 // Lazy load pages
 const LandingPage = React.lazy(() => import('./pages/landing/LandingPage'));
 const LoginPage = React.lazy(() => import('./pages/auth/LoginPage'));
+const RegisterPage = React.lazy(() => import('./pages/auth/RegisterPage'));
 const OtpPage = React.lazy(() => import('./pages/auth/OtpPage'));
 const VerifyPage = React.lazy(() => import('./pages/verify/VerifyPage'));
 const DashboardPage = React.lazy(() => import('./pages/dashboard/DashboardPage'));
@@ -26,7 +28,7 @@ const ProtectedRoute: React.FC<{ children: React.ReactNode }> = ({ children }) =
 
 const AppContent: React.FC = () => {
   const location = useLocation();
-  const hideNavbarPaths = ['/login', '/otp', '/', '/landing'];
+  const hideNavbarPaths = ['/login', '/register', '/otp', '/', '/landing'];
   const showNavbar = !hideNavbarPaths.includes(location.pathname);
 
   return (
@@ -42,6 +44,7 @@ const AppContent: React.FC = () => {
             <Route path="/" element={<LandingPage />} />
             <Route path="/landing" element={<LandingPage />} />
             <Route path="/login" element={<LoginPage />} />
+            <Route path="/register" element={<RegisterPage />} />
             <Route path="/otp" element={<OtpPage />} />
             <Route path="/verify" element={<ProtectedRoute><VerifyPage /></ProtectedRoute>} />
             <Route path="/dashboard" element={<ProtectedRoute><DashboardPage /></ProtectedRoute>} />
@@ -57,6 +60,7 @@ const AppContent: React.FC = () => {
         </React.Suspense>
       </div>
       {showNavbar && <Navbar />}
+      <Toaster position="top-center" reverseOrder={false} />
     </div>
   );
 };

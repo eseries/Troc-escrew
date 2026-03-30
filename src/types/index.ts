@@ -1,6 +1,9 @@
 export type User = {
-  id: string;
+  id: number;
+  email: string;
   phone: string;
+  fullName: string;
+  balance: number;
   isVerified: boolean;
 };
 

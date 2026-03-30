@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Transaction } from '../../types';
 import { Card, Badge, cn } from '../ui';
-import { ArrowDownLeft, ArrowUpRight, ChevronRight } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ChevronRight, Wallet } from 'lucide-react';
 
 interface TransactionItemProps {
   transaction: Transaction;
@@ -11,41 +11,66 @@ interface TransactionItemProps {
 export const TransactionItem: React.FC<TransactionItemProps> = ({ transaction }) => {
   const navigate = useNavigate();
 
-  const getStatusVariant = (status: Transaction['status']) => {
-    switch (status) {
-      case 'RELEASED': return 'success';
-      case 'FUNDED': return 'primary';
-      case 'DISPUTED': return 'danger';
-      default: return 'warning';
+  const getStatusVariant = (status: string) => {
+    switch (status.toLowerCase()) {
+      case 'success':
+      case 'released':
+      case 'funded': return 'success';
+      case 'pending': return 'warning';
+      case 'disputed': return 'danger';
+      default: return 'primary';
+    }
+  };
+
+  const handleClick = () => {
+    if (transaction.escrowId) {
+      navigate(`/escrow/${transaction.escrowId}`);
     }
   };
 
   return (
-    <div onClick={() => navigate(`/escrow/${transaction.escrowId}`)} className="active:scale-[0.98] transition-transform">
-      <Card className="flex items-center justify-between hover:bg-gray-50 transition-colors cursor-pointer p-4">
+    <div onClick={handleClick} className={cn(
+      "active:scale-[0.98] transition-transform",
+      transaction.escrowId ? "cursor-pointer" : "cursor-default"
+    )}>
+      <Card className="flex items-center justify-between hover:bg-gray-50/50 transition-colors p-4 border-gray-100 rounded-2xl shadow-soft">
         <div className="flex items-center gap-4">
           <div className={cn(
-            'w-10 h-10 rounded-full flex items-center justify-center',
-            transaction.type === 'DEBIT' ? 'bg-red-50 text-red-500' : 'bg-green-50 text-green-500'
+            'w-12 h-12 rounded-2xl flex items-center justify-center transition-colors shadow-sm',
+            transaction.type === 'DEBIT' ? 'bg-danger/10 text-danger' : 'bg-success/10 text-success'
           )}>
-            {transaction.type === 'DEBIT' ? <ArrowUpRight size={20} /> : <ArrowDownLeft size={20} />}
+            {transaction.type === 'DEBIT' ? <ArrowUpRight size={22} /> : <ArrowDownLeft size={22} />}
           </div>
           <div className="space-y-1">
-            <p className="font-semibold text-sm text-gray-900">{transaction.counterparty}</p>
-            <p className="text-xs text-gray-400">{new Date(transaction.date).toLocaleDateString()}</p>
+            <p className="font-extrabold text-sm text-gray-900 leading-tight">
+              {transaction.description || (transaction.type === 'DEBIT' ? 'Withdrawal' : 'Deposit')}
+            </p>
+            <div className="flex items-center gap-2">
+              <p className="text-[10px] font-bold text-gray-400 uppercase tracking-tighter">
+                {new Date(transaction.date).toLocaleDateString(undefined, { month: 'short', day: 'numeric', year: 'numeric' })}
+              </p>
+              {transaction.escrowId && (
+                <span className="w-1 h-1 bg-gray-200 rounded-full" />
+              )}
+              {transaction.escrowId && (
+                <p className="text-[10px] font-extrabold text-primary uppercase tracking-tighter">Escrow #{transaction.escrowId}</p>
+              )}
+            </div>
           </div>
         </div>
         
-        <div className="flex flex-col items-end gap-2">
+        <div className="flex flex-col items-end gap-1.5">
           <p className={cn(
-            'font-bold text-sm',
+            'font-black text-sm tracking-tight',
             transaction.type === 'DEBIT' ? 'text-gray-900' : 'text-success'
           )}>
-            {transaction.type === 'DEBIT' ? '-' : '+'}₦{transaction.amount.toLocaleString()}
+            {transaction.type === 'DEBIT' ? '-' : '+'}₦{Number(transaction.amount).toLocaleString()}
           </p>
           <div className="flex items-center gap-1">
-            <Badge variant={getStatusVariant(transaction.status)}>{transaction.status}</Badge>
-            <ChevronRight size={16} className="text-gray-300" />
+            <Badge variant={getStatusVariant(transaction.status)} className="text-[9px] px-2 py-0.5 font-black uppercase tracking-widest">
+              {transaction.status}
+            </Badge>
+            {transaction.escrowId && <ChevronRight size={14} className="text-gray-300" />}
           </div>
         </div>
       </Card>

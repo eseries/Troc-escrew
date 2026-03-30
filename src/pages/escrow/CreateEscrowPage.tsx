@@ -3,7 +3,7 @@ import { useNavigate } from 'react-router-dom';
 import { useMutation } from '@tanstack/react-query';
 import { Button, Input, Card } from '../../components/ui';
 import { ArrowLeft, Info } from 'lucide-react';
-import { mockEscrow } from '../../services/mockApi';
+import { escrowApi } from '../../services/api';
 
 const CreateEscrowPage: React.FC = () => {
   const navigate = useNavigate();
@@ -17,28 +17,7 @@ const CreateEscrowPage: React.FC = () => {
   });
 
   const mutation = useMutation({
-    mutationFn: async (data: any) => {
-      // Create in mock for UI
-      const mockResult = await mockEscrow.create(data);
-      
-      // Also notify backend to trigger real-time event
-      try {
-        await fetch('http://localhost:5000/api/escrow', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({
-            amount: data.amount,
-            status: 'PENDING',
-            counterparty: data.sellerPhone,
-            description: data.title
-          }),
-        });
-      } catch (err) {
-        console.error('Failed to notify backend:', err);
-      }
-      
-      return mockResult;
-    },
+    mutationFn: (data: any) => escrowApi.create(data),
     onSuccess: (data) => {
       navigate(`/escrow/${data.id}`);
     },
