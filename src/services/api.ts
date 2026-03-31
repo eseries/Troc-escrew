@@ -2,11 +2,10 @@ import axios from 'axios';
 import { io } from 'socket.io-client';
 import type { Escrow, Transaction, Message } from '../types';
 
-const API_URL = import.meta.env.VITE_API_URL || 'http://localhost:5000/api';
 const SOCKET_URL = import.meta.env.VITE_SOCKET_URL || 'http://localhost:5000';
 
 const api = axios.create({
-  baseURL: "https://your-backend.onrender.com",
+  baseURL: "https://troc-escrew-backend.onrender.com",
 });
 
 // Add interceptor for auth token

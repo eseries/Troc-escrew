@@ -2,7 +2,7 @@ import React from 'react';
 import { useNavigate } from 'react-router-dom';
 import type { Transaction } from '../../types';
 import { Card, Badge, cn } from '../ui';
-import { ArrowDownLeft, ArrowUpRight, ChevronRight, Wallet } from 'lucide-react';
+import { ArrowDownLeft, ArrowUpRight, ChevronRight } from 'lucide-react';
 
 interface TransactionItemProps {
   transaction: Transaction;

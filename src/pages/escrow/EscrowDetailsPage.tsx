@@ -62,16 +62,16 @@ const EscrowDetailsPage: React.FC = () => {
   if (!escrow) return <div className="p-8 text-center">Escrow not found</div>;
 
   const steps = [
-    { label: 'Pending', status: 'pending', icon: Clock },
-    { label: 'Funded', status: 'funded', icon: ShieldCheck },
-    { label: 'Shipped', status: 'shipped', icon: Truck },
-    { label: 'Delivered', status: 'delivered', icon: Package },
-    { label: 'Released', status: 'released', icon: CheckCircle2 },
+    { label: 'Pending', status: 'CREATED', icon: Clock },
+    { label: 'Funded', status: 'FUNDED', icon: ShieldCheck },
+    { label: 'Shipped', status: 'SHIPPED', icon: Truck },
+    { label: 'Delivered', status: 'DELIVERED', icon: Package },
+    { label: 'Released', status: 'RELEASED', icon: CheckCircle2 },
   ];
 
   const currentStepIndex = steps.findIndex(s => s.status === escrow.status);
-  const isBuyer = user?.id === escrow.buyerId;
-  const isSeller = user?.id === escrow.sellerId;
+  const isBuyer = String(user?.id) === String(escrow.buyerId);
+  const isSeller = String(user?.id) === String(escrow.sellerId);
 
   return (
     <div className="p-4 space-y-6 pb-20">
@@ -79,7 +79,7 @@ const EscrowDetailsPage: React.FC = () => {
         <button onClick={() => navigate(-1)} className="p-2 hover:bg-gray-100 rounded-full transition-colors">
           <ArrowLeft size={24} className="text-gray-900" />
         </button>
-        <Badge variant={escrow.status === 'released' ? 'success' : 'primary'} className="capitalize px-3 py-1 font-bold">
+        <Badge variant={escrow.status === 'RELEASED' ? 'success' : 'primary'} className="capitalize px-3 py-1 font-bold">
           {escrow.status}
         </Badge>
       </div>
@@ -138,7 +138,7 @@ const EscrowDetailsPage: React.FC = () => {
 
       {/* Actions */}
       <div className="grid grid-cols-1 gap-3 pt-2">
-        {isBuyer && escrow.status === 'pending' && (
+        {isBuyer && escrow.status === 'CREATED' && (
           <Button 
             onClick={() => fundMutation.mutate()}
             disabled={fundMutation.isPending}
@@ -149,9 +149,9 @@ const EscrowDetailsPage: React.FC = () => {
           </Button>
         )}
 
-        {isSeller && escrow.status === 'funded' && (
+        {isSeller && escrow.status === 'FUNDED' && (
           <Button 
-            onClick={() => updateStatusMutation.mutate('shipped')}
+            onClick={() => updateStatusMutation.mutate('SHIPPED')}
             disabled={updateStatusMutation.isPending}
             className="w-full h-14 rounded-2xl font-black text-sm shadow-blue active:scale-95 transition-all"
           >
@@ -160,9 +160,9 @@ const EscrowDetailsPage: React.FC = () => {
           </Button>
         )}
 
-        {isSeller && escrow.status === 'shipped' && (
+        {isSeller && escrow.status === 'SHIPPED' && (
           <Button 
-            onClick={() => updateStatusMutation.mutate('delivered')}
+            onClick={() => updateStatusMutation.mutate('DELIVERED')}
             disabled={updateStatusMutation.isPending}
             className="w-full h-14 rounded-2xl font-black text-sm shadow-blue active:scale-95 transition-all"
           >
@@ -171,7 +171,7 @@ const EscrowDetailsPage: React.FC = () => {
           </Button>
         )}
 
-        {isBuyer && escrow.status === 'delivered' && (
+        {isBuyer && escrow.status === 'DELIVERED' && (
           <Button 
             onClick={() => releaseMutation.mutate()}
             disabled={releaseMutation.isPending}

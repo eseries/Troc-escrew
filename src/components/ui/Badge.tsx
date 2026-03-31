@@ -3,8 +3,9 @@ import { cn } from './utils/cn';
 
 export const Badge: React.FC<{ 
   children: React.ReactNode; 
-  variant?: 'success' | 'warning' | 'danger' | 'primary' | 'gray' 
-}> = ({ children, variant = 'gray' }) => {
+  variant?: 'success' | 'warning' | 'danger' | 'primary' | 'gray';
+  className?: string;
+}> = ({ children, variant = 'gray', className }) => {
   const variants = {
     success: 'bg-success/10 text-success border-success/20',
     warning: 'bg-warning/10 text-warning border-warning/20',
@@ -14,7 +15,7 @@ export const Badge: React.FC<{
   };
 
   return (
-    <span className={cn('px-2.5 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider', variants[variant])}>
+    <span className={cn('px-2.5 py-0.5 rounded-full text-[10px] font-bold border uppercase tracking-wider', variants[variant], className)}>
       {children}
     </span>
   );

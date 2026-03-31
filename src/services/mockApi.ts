@@ -6,7 +6,14 @@ export const mockAuth = {
   login: async (phone: string): Promise<{ user: User, token: string }> => {
     await sleep(1000);
     return {
-      user: { id: 'user-1', phone, isVerified: true },
+      user: { 
+        id: 'user-1', 
+        phone, 
+        isVerified: true,
+        email: 'user@example.com',
+        fullName: 'Demo User',
+        balance: 1000000
+      },
       token: 'mock-jwt-token'
     };
   },
