@@ -1,25 +1,48 @@
-// src/config/db.ts
+// src/config/database.ts
 
-import { Sequelize } from 'sequelize';
+import { Sequelize, Options } from 'sequelize';
 import dotenv from 'dotenv';
 
+// Always call dotenv.config() at the start
 dotenv.config();
 
-// Use DB_URL for both SQLite (dev) and PostgreSQL (prod)
-const dbUrl = process.env.DB_URL || 'sqlite::memory:';
-
-// Detect environment
-const isSqlite = dbUrl.startsWith('sqlite:');
 const isProduction = process.env.NODE_ENV === 'production';
+const dbUrl = process.env.DATABASE_URL || process.env.DB_URL;
 
-// Initialize Sequelize
-export const sequelize = new Sequelize(dbUrl, {
-  dialect: isSqlite ? 'sqlite' : 'postgres',
-  logging: !isProduction, // enable logs only in development
+let sequelize: Sequelize;
 
-  dialectOptions: isSqlite
-    ? {}
-    : {
+if (dbUrl && !dbUrl.startsWith('sqlite:')) {
+  // Production: PostgreSQL
+  sequelize = new Sequelize(dbUrl, {
+    dialect: 'postgres',
+    logging: !isProduction,
+    dialectOptions: {
+      ssl: isProduction
+        ? {
+            require: true,
+            rejectUnauthorized: false,
+          }
+        : false,
+    },
+    pool: {
+      max: 5,
+      min: 0,
+      acquire: 30000,
+      idle: 10000,
+    },
+  });
+} else if (process.env.DB_HOST && process.env.DB_NAME) {
+  // Alternative: Individual Postgres config
+  sequelize = new Sequelize(
+    process.env.DB_NAME,
+    process.env.DB_USER || 'postgres',
+    process.env.DB_PASS || '',
+    {
+      host: process.env.DB_HOST,
+      port: Number(process.env.DB_PORT) || 5432,
+      dialect: 'postgres',
+      logging: !isProduction,
+      dialectOptions: {
         ssl: isProduction
           ? {
               require: true,
@@ -27,25 +50,44 @@ export const sequelize = new Sequelize(dbUrl, {
             }
           : false,
       },
-});
+      pool: {
+        max: 5,
+        min: 0,
+        acquire: 30000,
+        idle: 10000,
+      },
+    }
+  );
+} else {
+  // Local Development: SQLite
+  const storage = dbUrl?.startsWith('sqlite:') 
+    ? dbUrl.replace('sqlite:', '') 
+    : './database.sqlite';
 
-// Connect to DB
+  sequelize = new Sequelize({
+    dialect: 'sqlite',
+    storage: storage === ':memory:' ? undefined : storage,
+    logging: true,
+  });
+}
+
+export { sequelize };
+
 export const connectDB = async () => {
   try {
     await sequelize.authenticate();
     console.log('✅ Database connected successfully.');
 
+    // Only sync in non-production environments to avoid accidental data loss
     if (!isProduction) {
-      // DEV ONLY: auto sync models
       await sequelize.sync({ alter: true });
       console.log('🛠️ Models synced (development only).');
     } else {
-      // PRODUCTION: use migrations instead
-      console.log('🚀 Production mode: skipping sync, using migrations.');
+      console.log('🚀 Production mode: using migrations.');
     }
 
   } catch (error) {
     console.error('❌ Database connection failed:', error);
-    process.exit(1); // crash app in production if DB fails
+    process.exit(1);
   }
 };

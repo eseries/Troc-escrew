@@ -13,8 +13,6 @@ import verifyRoutes from './routes/verifyRoutes';
 import chatRoutes from './routes/chatRoutes';
 import walletRoutes from './routes/walletRoutes';
 
-dotenv.config();
-
 const app = express();
 const server = http.createServer(app);
 
@@ -44,11 +42,16 @@ app.get('/', (req, res) => {
 const PORT = process.env.PORT || 5000;
 
 export const startServer = async () => {
-  await connectDB();
-  if (process.env.NODE_ENV !== 'test') {
-    server.listen(PORT, () => {
-      console.log(`Server running in ${process.env.NODE_ENV} mode on port ${PORT}`);
-    });
+  try {
+    await connectDB();
+    if (process.env.NODE_ENV !== 'test') {
+      server.listen(PORT, () => {
+        console.log(`Server running in ${process.env.NODE_ENV || 'development'} mode on port ${PORT}`);
+      });
+    }
+  } catch (err) {
+    console.error('Failed to start server:', err);
+    process.exit(1);
   }
 };
 
