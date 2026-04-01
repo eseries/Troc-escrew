@@ -1,8 +1,7 @@
 {
   "development": {
-    "use_env_variable": "DB_URL",
     "dialect": "sqlite",
-    "storage": "./database.sqlite"
+    "storage": "database.sqlite"
   },
   "test": {
     "use_env_variable": "DB_URL_TEST",

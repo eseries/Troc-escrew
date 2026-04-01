@@ -11,11 +11,13 @@ const dbUrl = process.env.DATABASE_URL || process.env.DB_URL;
 
 let sequelize: Sequelize;
 
-if (dbUrl && !dbUrl.startsWith('sqlite:')) {
-  // Production: PostgreSQL
+const loggingOption = isProduction ? false : console.log;
+
+if (dbUrl && dbUrl.startsWith('postgres')) {
+  // Production or PostgreSQL URL provided
   sequelize = new Sequelize(dbUrl, {
     dialect: 'postgres',
-    logging: !isProduction,
+    logging: loggingOption,
     dialectOptions: {
       ssl: isProduction
         ? {
@@ -31,8 +33,8 @@ if (dbUrl && !dbUrl.startsWith('sqlite:')) {
       idle: 10000,
     },
   });
-} else if (process.env.DB_HOST && process.env.DB_NAME) {
-  // Alternative: Individual Postgres config
+} else if (process.env.DB_HOST && process.env.DB_NAME && !dbUrl?.startsWith('sqlite')) {
+  // Individual Postgres parameters (only if DB_URL is not sqlite)
   sequelize = new Sequelize(
     process.env.DB_NAME,
     process.env.DB_USER || 'postgres',
@@ -41,7 +43,7 @@ if (dbUrl && !dbUrl.startsWith('sqlite:')) {
       host: process.env.DB_HOST,
       port: Number(process.env.DB_PORT) || 5432,
       dialect: 'postgres',
-      logging: !isProduction,
+      logging: loggingOption,
       dialectOptions: {
         ssl: isProduction
           ? {
@@ -60,15 +62,23 @@ if (dbUrl && !dbUrl.startsWith('sqlite:')) {
   );
 } else {
   // Local Development: SQLite
-  const storage = dbUrl?.startsWith('sqlite:') 
-    ? dbUrl.replace('sqlite:', '') 
-    : './database.sqlite';
+  let storage = './database.sqlite';
+  if (dbUrl?.startsWith('sqlite:')) {
+    storage = dbUrl.replace('sqlite:', '');
+  }
 
-  sequelize = new Sequelize({
-    dialect: 'sqlite',
-    storage: storage === ':memory:' ? undefined : storage,
-    logging: true,
-  });
+  // Handle sqlite::memory: correctly
+  if (storage === ':memory:' || storage === '') {
+    sequelize = new Sequelize('sqlite::memory:', {
+      logging: loggingOption,
+    });
+  } else {
+    sequelize = new Sequelize({
+      dialect: 'sqlite',
+      storage: storage,
+      logging: loggingOption,
+    });
+  }
 }
 
 export { sequelize };
